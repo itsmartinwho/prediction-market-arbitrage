@@ -1,7 +1,7 @@
 import { count } from "@/lib/format";
 import type { Board } from "@/lib/types";
 
-/** From every open market down to the few that cannot lose, on a log scale. */
+/** From every open market down to the sure bets, on a log scale. */
 export function Funnel({ board, caught, sure }: { board: Board; caught: number; sure: number }) {
   const c = board.counts;
   const steps: [number, string, string][] = [
@@ -9,7 +9,7 @@ export function Funnel({ board, caught, sure }: { board: Board; caught: number; 
     [c.baskets ?? 0, "combinations that must pay", "all"],
     [c.priced ?? 0, "with something on sale", "all"],
     [sure + caught, "cost less than they pay", "gap"],
-    [sure, "can’t lose", "sure"],
+    [sure, "sure", "sure"],
   ];
   const most = Math.log(Math.max(2, steps[0][0]));
   return (

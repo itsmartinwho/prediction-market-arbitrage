@@ -26,8 +26,8 @@ export function Amount({ step, onStep, most }: { step: number; onStep: (step: nu
           </g>
         ))}
       </svg>
-      <span className="track">
-        <strong><Rolling value={AMOUNTS[step]} format={roundDollars} /></strong>
+      <strong><Rolling value={AMOUNTS[step]} format={roundDollars} /></strong>
+      <span className="rail">
         <input type="range" min={0} max={LAST} step={1} value={step} aria-label="Spend up to" aria-valuetext={said} onChange={(e) => onStep(Number(e.target.value))} style={{ "--at": `${(step / LAST) * 100}%` } as React.CSSProperties} />
         {notch !== null && <i className="notch" style={{ left: `calc(13px + (100% - 26px) * ${notch.toFixed(4)})` }} data-tip={`This bet is full at ${roundDollars(most!)}`} />}
       </span>

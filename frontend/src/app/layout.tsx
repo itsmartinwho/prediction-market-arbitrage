@@ -10,7 +10,7 @@ const figure = Rozha_One({ subsets: ["latin"], weight: "400", variable: "--figur
 export const metadata: Metadata = {
   metadataBase: new URL("https://prediction-market-arbitrage.vercel.app"),
   title: "Prediction Market Arbitrage",
-  description: "Bets on Polymarket and Kalshi that pay whatever happens, live.",
+  description: "Price gaps within and between Polymarket and Kalshi, live.",
 };
 
 export const viewport: Viewport = { themeColor: "#e9eef0" };

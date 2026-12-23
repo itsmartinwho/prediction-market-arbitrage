@@ -6,7 +6,7 @@ Bets on Polymarket and Kalshi that cost less than they must pay back, found by r
 
 Live at [prediction-market-arbitrage.vercel.app](https://prediction-market-arbitrage.vercel.app).
 
-## Bets that cannot lose
+## What it looks for
 
 | | What is bought | Why it pays |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Live at [prediction-market-arbitrage.vercel.app](https://prediction-market-arbit
 | **Contradiction** | YES on "by March", NO on "by January" | If it happens by January, it has happened by March |
 | **Whole set** | YES on every outcome, or NO on several, when exactly one can win | One wins, the rest lose |
 
-When these cost less than $1 for every $1 they return, the difference is yours to keep. Each one is priced by walking the order books level by level to the size that earns the most, with each exchange's own fee.
+When these cost less than $1 for every $1 they return, the difference is the gain. Each one is priced by walking the order books level by level to the size that earns the most, with each exchange's own fee.
 
 Two exchanges can word the same question alike and still settle it differently: a tie, a late result, who is sworn in rather than who is elected. A bet with such a corner sits under **Risky**, says which corner it is, and is never counted among the sure ones.
 

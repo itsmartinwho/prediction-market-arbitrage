@@ -75,7 +75,6 @@ export function Dashboard() {
       <Header board={board} failed={query.isError} live={on} now={now} />
       <main className="page" id="top">
         <div className="lead" ref={stage}>
-          <h1><b>{swept ? count(sure.length) : "…"}</b> {sure.length === 1 ? "bet" : "bets"} that can’t lose</h1>
           <Amount step={amount} onStep={setAmount} most={hero ? hero.basket.cost : null} />
         </div>
 
