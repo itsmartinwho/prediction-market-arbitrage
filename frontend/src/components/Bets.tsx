@@ -33,7 +33,7 @@ function MiniNote({ quote }: { quote: Quote }) {
   );
 }
 
-/** The three ways a bet cannot lose, drawn as the tickets they are made of. */
+/** The three kinds of bet, drawn as the tickets they are made of. */
 const FAMILY_ART: Record<Family, React.ReactNode> = {
   pair: <><rect x="2" y="5" width="9" height="14" rx="1" className="k" /><rect x="13" y="5" width="13" height="14" rx="1" className="p" /></>,
   order: <><rect x="2" y="5" width="24" height="14" rx="1" className="p" opacity=".35" /><rect x="2" y="9" width="14" height="6" rx="1" className="p" /></>,
@@ -90,7 +90,7 @@ export const Bets = memo(function Bets({ items, ready, chosen, onChoose }: { ite
   return (
     <section className="bets" id="bets">
         <div className="tabs" role="group" aria-label="Bets">
-          <button aria-pressed={!trap} onClick={() => pick(false)} data-tip="They pay whatever happens"><Shield size={24} />Sure<b>{ready && count(sure.length)}</b></button>
+          <button aria-pressed={!trap} onClick={() => pick(false)} data-tip="Every outcome pays back more than the cost"><Shield size={24} />Sure<b>{ready && count(sure.length)}</b></button>
           <button aria-pressed={trap} className="trap" onClick={() => pick(true)} data-tip="The two exchanges’ rules differ, so you could lose"><Warn size={23} />Risky<b>{ready && count(caught.length)}</b></button>
         </div>
       <div className="split">

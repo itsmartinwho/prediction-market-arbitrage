@@ -14,13 +14,14 @@ import { layout, Note, stripsOf } from "./Note";
 import { Rolling } from "./Rolling";
 
 const SHOWN = 4;
+const NAMED = 8; // of the tickets behind those
 
 function Ticket({ fill, pays, lost, back, label, image }: { fill: Fill; pays: boolean; lost: boolean; back: number; label: string; image?: string }) {
   const { leg } = fill;
   return (
-    <a className={`ticket ${leg.venue}${pays ? " pays" : ""}`} href={leg.url} target="_blank" rel="noopener noreferrer" data-tip={`${image ? `${label}, ` : ""}${count(fill.size)} at ${price(fill.paid / fill.size)} each`}>
+    <a className={`ticket ${leg.venue}${pays ? " pays" : ""}`} href={leg.url} target="_blank" rel="noopener noreferrer" data-tip={`${count(fill.size)} at ${price(fill.paid / fill.size)} each`}>
       <span className="where"><Venue venue={leg.venue} size={20} /><span>{VENUE[leg.venue]}</span><Out size={16} /></span>
-      <span className="buy"><b className={`side ${leg.side}`}>{leg.buy}</b>{image ? <Face src={image} about={label} size={34} lit={pays} /> : label && <span>{label}</span>}</span>
+      <span className="buy"><b className={`side ${leg.side}`}>{leg.buy}</b>{image && <Face src={image} about={label} size={34} lit={pays} />}{label && <span>{label}</span>}</span>
       <strong><Rolling value={fill.cost} format={dollars} /></strong>
       <span className="result" key={String(pays)}>{pays ? <Check size={20} /> : lost ? <Warn size={18} /> : <Cross size={16} />}{pays ? dollars(back) : "$0"}</span>
     </a>
@@ -77,7 +78,11 @@ export function Hero({ basket, quote, onStep, now, many: several }: { basket: Ba
   const [chosen, setChosen] = useState<number | null>(null);
   const [turn, setTurn] = useState(0);
   const [panel, setPanel] = useState<"sums" | "rules" | null>(null);
-  const shown = all.length > 7 ? [...all.slice(0, 6), all[all.length - 1]] : all;
+  // The dearest tickets first, in an order that prices do not shuffle while one looks.
+  const [rank] = useState(() => new Map([...quote.fills].sort((a, b) => b.cost - a.cost).map((f, i) => [f.slot, i])));
+  const place = (f: Fill) => rank.get(f.slot) ?? rank.size;
+  const order = quote.fills.map((f, i) => ({ f, i })).sort((a, b) => place(a.f) - place(b.f));
+  const shown = all.length > 7 ? [...order.slice(0, 6).map(({ i }) => all[i]), all[all.length - 1]] : all;
   const many = shown.length;
   // Each ending is played once, from the one that pays on most of the note and back to it.
   useEffect(() => {
@@ -91,20 +96,22 @@ export function Hero({ basket, quote, onStep, now, many: several }: { basket: Ba
   const trap = catchOf(basket, quote);
   const lost = !pays.some(Boolean);
 
-  const order = quote.fills.map((f, i) => ({ f, i })).sort((a, b) => b.f.cost - a.f.cost);
   const cards = order.length > SHOWN ? order.slice(0, SHOWN - 1) : quote.fills.map((f, i) => ({ f, i }));
   const rest = order.length > SHOWN ? order.slice(SHOWN - 1) : [];
+
+  const alike = rest.every(({ f }) => f.leg.buy === rest[0].f.leg.buy);
 
   const [ref, width] = useWidth();
   const strips = layout(stripsOf(basket, quote), width);
   const pairUp = narrow && cards.length === 2 && !rest.length;
   const columns = cards.length + (rest.length ? 1 : 0) + 1;
   const gutter = 16;
-  const col = (width - gutter * (columns - 1)) / columns;
+  const col = (width - gutter * (columns - 1)) / (columns + (rest.length ? 1 : 0)); // the rest take two
+  const flow = narrow || (width > 0 && col < 130); // no room for all in one row
   const target = (fill: number | null) => {
-    if (fill === null) return columns - 1;
+    if (fill === null) return { x: width - col, w: col };
     const at = cards.findIndex((c) => c.i === fill);
-    return at >= 0 ? at : cards.length;
+    return { x: (at >= 0 ? at : cards.length) * (col + gutter), w: at >= 0 ? col : 2 * col };
   };
   const tie = 34;
   const year = yearly(quote, basket.days);
@@ -137,25 +144,28 @@ export function Hero({ basket, quote, onStep, now, many: several }: { basket: Ba
 
       <Note basket={basket} quote={quote} lit={pays} height={narrow ? 128 : 214} />
 
-      <div className="ties" ref={ref} aria-hidden>
-        {!narrow && (
+      <div className={`ties${flow ? " none" : ""}`} ref={ref} aria-hidden>
+        {!flow && (
           <svg width={width} height={tie}>
             {strips.map((s) => {
-              const c = target(s.fill) * (col + gutter);
+              const { x: c, w } = target(s.fill);
               const mid = tie / 2;
-              return <path key={s.key} className={`${s.ink}${s.fill !== null && pays[s.fill] ? " on" : ""}`} d={`M${s.x} 0C${s.x} ${mid} ${c} ${mid} ${c} ${tie}H${c + col}C${c + col} ${mid} ${s.x + s.w} ${mid} ${s.x + s.w} 0Z`} />;
+              return <path key={s.key} className={`${s.ink}${s.fill !== null && pays[s.fill] ? " on" : ""}`} d={`M${s.x} 0C${s.x} ${mid} ${c} ${mid} ${c} ${tie}H${c + w}C${c + w} ${mid} ${s.x + s.w} ${mid} ${s.x + s.w} 0Z`} />;
             })}
           </svg>
         )}
       </div>
 
-      <div className={`tickets${pairUp ? " two" : !narrow && col < 180 ? " tight" : ""}`} style={{ gridTemplateColumns: narrow ? undefined : `repeat(${columns}, 1fr)` }}>
+      <div className={`tickets${pairUp ? " two" : flow ? " flow" : ""}${pairUp || (!flow && col < 320) ? " tall" : ""}${!flow && col < 180 ? " tight" : ""}`} style={{ gridTemplateColumns: flow ? undefined : `repeat(${cards.length}, 1fr)${rest.length ? " 2fr" : ""} 1fr` }}>
         {cards.map(({ f, i }) => <Ticket key={f.slot} fill={f} pays={pays[i]} lost={lost} back={quote.size} label={labelOf(f)} image={pictureOf(f)} />)}
         {rest.length > 0 && (
           <button className="ticket more" onClick={() => setPanel("sums")}>
-            <span className="where">+{rest.length}</span>
-            <span className="buy crowd">{rest.slice(0, 3).map(({ f }) => <Face key={f.slot} src={pictureOf(f)} about={f.leg.label} size={34} />)}</span>
+            <span className="where">+{rest.length}{alike && <b className={`side ${rest[0].f.leg.side}`}>{rest[0].f.leg.buy}</b>}</span>
             <strong>{dollars(rest.reduce((sum, { f }) => sum + f.cost, 0))}</strong>
+            <span className="crowd">
+              {rest.slice(0, rest.length > NAMED ? NAMED - 1 : NAMED).map(({ f, i }) => <span key={f.slot} className={pays[i] ? "on" : undefined}>{!alike && <b className={`side ${f.leg.side}`}>{f.leg.buy}</b>}{tidy(f.leg.label)}</span>)}
+              {rest.length > NAMED && <span className="on">+{rest.length - NAMED + 1}<Down size={14} /></span>}
+            </span>
           </button>
         )}
         <div className="keep">

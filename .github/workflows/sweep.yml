@@ -1,23 +1,35 @@
 # Reads every open market on both exchanges and publishes what it finds to the
 # `data` branch, where the web app picks it up. Free for public repositories.
+#
+# Every run starts the next one, a quarter of an hour after it began itself.
+# GitHub drops most scheduled runs (1 of the first 40 came), so the schedule
+# only sets things going again should a run ever fail to start its successor.
+#
+# To stop it: `gh workflow disable sweep.yml`.
 name: Sweep
 
 on:
   schedule:
     - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
+  push: # new code sweeps at once
+    branches: [master]
+    paths: ["backend/**", ".github/workflows/sweep.yml"]
 
-permissions:
-  contents: write
-
-concurrency:
-  group: sweep
+permissions: {}
 
 jobs:
   sweep:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: sweep # two at once would overwrite each other's results
+    outputs:
+      began: ${{ steps.clock.outputs.began }}
     steps:
+      - id: clock
+        run: echo "began=$(date +%s)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -54,3 +66,36 @@ jobs:
           git add .
           git commit -qm "Sweep $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" data
+
+  next:
+    needs: sweep
+    if: ${{ !cancelled() }} # after a sweep that failed, too
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: write
+    # The wait is a 12-minute timer on this environment (Settings > Environments),
+    # so no machine is held meanwhile. Without the timer the step below waits.
+    environment:
+      name: between-sweeps
+      deployment: false
+    steps:
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          BEGAN: ${{ needs.sweep.outputs.began }}
+          EVERY: 900
+        run: |
+          left=$(( ${BEGAN:-$(date +%s)} + EVERY - $(date +%s) ))
+          if [ "$left" -gt 0 ]; then sleep "$left"; fi
+          for pause in 5 20 60 180 0; do
+            # A run that began later (by schedule, or by hand) carries on instead.
+            if newest=$(gh run list --workflow sweep.yml --limit 1 --json databaseId --jq '.[0].databaseId'); then
+              if [ "$newest" -gt "$GITHUB_RUN_ID" ]; then echo "Run $newest carries on"; exit 0; fi
+              if gh workflow run sweep.yml --ref "$BRANCH"; then exit 0; fi
+            fi
+            sleep "$pause"
+          done
+          exit 1

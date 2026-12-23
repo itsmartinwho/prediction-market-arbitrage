@@ -85,7 +85,7 @@ export function Header({ board, failed, live, now }: { board?: Board; failed: bo
       <div className="page">
         <a className="mark" href="#top">
           <svg width="34" height="24" viewBox="0 0 34 24" aria-hidden><rect x="0" y="3" width="18" height="18" rx="1.5" className="polymarket" /><rect x="19.5" y="3" width="7" height="18" rx="1.5" className="kalshi" /><rect x="29.5" y="0" width="4.5" height="18" rx="1.2" className="keep" /></svg>
-          <span>Prediction Market Arbitrage</span>
+          <h1>Prediction Market Arbitrage</h1>
         </a>
         <Search />
         <Beat board={board} failed={failed} live={live} now={now} />
