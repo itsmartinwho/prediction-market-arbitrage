@@ -52,6 +52,9 @@ app.add_middleware(GZipMiddleware, minimum_size=2000, compresslevel=5)
 
 # Seconds the CDN may keep an answer. Unlisted paths: CACHE_TTL_SECONDS.
 KEEP = {"/api/field": 120, "/api/history": 60, "/api/rules": 600, "/api/markets": 45, "/api/search": 300, "/api/news": 600}
+# How much longer it may hand out that copy while it fetches a new one. The
+# board for an hour: the page shows how old it is and asks again at once.
+LATE = {"/api/board": 3600}
 
 
 @app.middleware("http")
@@ -66,8 +69,8 @@ async def time_limit_and_cache(request: Request, call_next):
     if request.method == "GET" and path.startswith("/api/") and response.status_code == 200 and path not in ("/api/health", "/api/status"):
         ttl = KEEP.get(path, get_settings().cache_ttl_seconds)
         # Browsers ask every time (max-age=0); the CDN answers from its copy,
-        # and for as long again while it fetches a new one in the background.
-        response.headers.setdefault("Cache-Control", f"public, max-age=0, s-maxage={ttl}, stale-while-revalidate={ttl}")
+        # and a while longer while it fetches a new one in the background.
+        response.headers.setdefault("Cache-Control", f"public, max-age=0, s-maxage={ttl}, stale-while-revalidate={LATE.get(path, ttl)}")
     else:
         response.headers.setdefault("Cache-Control", "no-store")
     return response

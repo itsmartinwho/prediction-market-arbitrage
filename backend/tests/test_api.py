@@ -46,22 +46,22 @@ def client(scanner, monkeypatch):
         yield client
 
 
-def cached(seconds):
-    return f"public, max-age=0, s-maxage={seconds}, stale-while-revalidate={seconds}"
+def cached(seconds, late=None):
+    return f"public, max-age=0, s-maxage={seconds}, stale-while-revalidate={late or seconds}"
 
 
-def get(client, path, keep=None, status=200):
+def get(client, path, keep=None, late=None, status=200):
     response = client.get(path)
     assert response.status_code == status, response.text
     if keep is not None:
-        assert response.headers["cache-control"] == cached(keep)
+        assert response.headers["cache-control"] == cached(keep, late)
     else:
         assert response.headers["cache-control"] == "no-store"
     return response.json()
 
 
 def test_board(client):
-    board = get(client, "/api/board", keep=20)
+    board = get(client, "/api/board", keep=20, late=3600)
     assert board["sources"] == {"polymarket": {"ok": True, "error": None}, "kalshi": {"ok": True, "error": None}}
     assert sorted(g["kind"] for g in board["gaps"]) == ["against", "every", "order", "pair"]
     assert [h["check"] for h in board["held"]] == [True]
@@ -75,7 +75,7 @@ def test_board(client):
 @pytest.mark.parametrize("route, gone, alive", [("k.books", "kalshi", "polymarket"), ("pm.books", "polymarket", "kalshi")])
 def test_board_with_one_exchange_failing(client, world, route, gone, alive):
     world.down(route)
-    board = get(client, "/api/board", keep=20)
+    board = get(client, "/api/board", keep=20, late=3600)
     assert board["sources"][gone]["ok"] is False and gone in board["sources"][gone]["error"]
     assert board["sources"][alive]["ok"] is True
     assert board["counts"]["games"] == 1

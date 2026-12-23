@@ -21,7 +21,12 @@ export function Dashboard() {
   const [amount, setAmount] = useState(4);
   const [picked, setPicked] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const query = useQuery({ queryKey: ["board"], queryFn: getBoard, refetchInterval: 20_000 });
+  // The first answer can be a kept one: then ask again as soon as the new one is there.
+  const query = useQuery({
+    queryKey: ["board"],
+    queryFn: getBoard,
+    refetchInterval: ({ state }) => (state.data && state.dataUpdateCount < 4 && Date.now() / 1000 - state.data.at > 60 ? 4_000 : 20_000),
+  });
   const board = query.data;
   const swept = Boolean(board?.swept_at); // a fresh install has nothing to show before its first pass
   const budget = AMOUNTS[amount];
