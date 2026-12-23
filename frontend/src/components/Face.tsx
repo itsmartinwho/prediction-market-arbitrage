@@ -12,7 +12,7 @@ export function Face({ src, about, size = 40, lit }: { src?: string; about: stri
   return (
     <span className={`face-of${lit ? " lit" : ""}`} style={{ width: size, height: size }} aria-hidden>
       {src && tries < 2
-        // eslint-disable-next-line @next/next/no-img-element -- falls back to the original when the free quota is spent
+        // eslint-disable-next-line @next/next/no-img-element -- falls back to the original
         ? <img src={tries ? src : small(src)} alt="" width={size} height={size} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed([src, tries + 1])} />
         : <TopicIcon topic={topicOf(about)} size={Math.round(size * 0.55)} />}
     </span>

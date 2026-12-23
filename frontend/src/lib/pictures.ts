@@ -1,2 +1,5 @@
-/** One size for every place a picture is shown, so each is only made once. */
-export const small = (url: string) => `/_next/image?url=${encodeURIComponent(url)}&w=256&q=75`;
+/** Where Polymarket keeps its pictures. */
+export const HOME = "https://polymarket-upload.s3.us-east-2.amazonaws.com/";
+
+/** The same picture made small, or the picture itself if it is from elsewhere. */
+export const small = (url: string) => (url.startsWith(HOME) ? `/pic?of=${encodeURIComponent(url.slice(HOME.length))}` : url);
