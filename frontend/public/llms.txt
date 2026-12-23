@@ -1,6 +1,6 @@
-# Polymarket arbitrage scanner
+# Prediction Market Arbitrage
 
-> Live, read-only Polymarket data: YES + NO arbitrage checks, whale trades, signals and market lists.
+> Bets on Polymarket and Kalshi that cost less than they must pay back, priced live from both exchanges' order books with their fees. Read-only.
 
 ## Attribution
 

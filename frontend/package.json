@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "tsc -p tests && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.5",
@@ -20,11 +21,8 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.4.17",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.2",
-    "postcss": "^8.4.35",
-    "tailwindcss": "^3.4.1",
     "typescript": "^5.9.3"
   },
   "engines": {

@@ -1,73 +1,69 @@
-"""Application configuration."""
+"""Settings, from environment variables or a .env file. All are optional."""
 from __future__ import annotations
 
 import os
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ScannerMode = Literal["auto", "continuous", "on_request"]
+BACKEND = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
-    """Application settings loaded from environment variables (or a .env file)."""
-
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",  # an old .env with keys that no longer exist still loads
     )
 
-    app_name: str = "Prediction Market Arbitrage"
-
-    # How scans run.
-    # continuous: a background loop scans, keeps the latest result and alerts
-    #             (for uvicorn on your own machine).
-    # on_request: no loop; a request scans when the cached result is too old
-    #             (for Vercel Functions, which hold no background work).
-    # auto:       on_request on Vercel (the VERCEL variable is set), else continuous.
+    # continuous: this process sweeps, watches, records and alerts (your machine).
+    # on_request: it does nothing between requests (Vercel); the scheduled job
+    #             sweeps and records, and a request re-prices what it found.
+    # auto:       on_request on Vercel, else continuous.
     scanner_mode: ScannerMode = "auto"
 
-    # How many of the most liquid two-outcome markets one scan reads.
-    # Unset: 200 on request, 1000 in the continuous loop.
-    scan_market_limit: Optional[int] = None
+    # How long an answer is reused, in seconds. On Vercel also the CDN's s-maxage.
+    cache_ttl_seconds: int = 20
 
-    # How long a scan, a market list or a trade list is reused, in seconds.
-    # On Vercel the same number is the CDN's s-maxage.
-    cache_ttl_seconds: int = 30
+    # Continuous mode: seconds between readings of the best baskets' books, and
+    # between full passes over every market.
+    live_interval_seconds: int = 20
+    sweep_interval_seconds: int = 600
 
-    # Telegram alerts (both needed; without them alerts only print to the console).
-    # Only the continuous loop sends alerts.
+    # Where continuous mode keeps its files.
+    data_dir: Path = BACKEND / "data"
+
+    # Where the scheduled job publishes. Unset: the `data` branch of the GitHub
+    # repository this was deployed from.
+    data_url: Optional[str] = None
+
+    # Telegram alerts, continuous mode only. Both, or none.
     telegram_bot_token: Optional[str] = None
     telegram_chat_id: Optional[str] = None
-
-    # Arbitrage detection
-    min_profit_threshold: float = 0.01  # minimum net edge, as a fraction of cost (0.01 = 1%)
-    scan_interval_seconds: int = 5  # continuous mode: pause between scans, not their length
-
-    # Polymarket public APIs (read-only)
-    gamma_api_url: str = "https://gamma-api.polymarket.com"
-    clob_api_url: str = "https://clob.polymarket.com"
+    # Alert when a gap of at least this many dollars opens.
+    alert_min_profit: float = 5.0
 
     @property
     def on_vercel(self) -> bool:
         return bool(os.environ.get("VERCEL"))
 
     @property
-    def resolved_mode(self) -> Literal["continuous", "on_request"]:
+    def mode(self) -> Literal["continuous", "on_request"]:
         if self.scanner_mode == "auto":
             return "on_request" if self.on_vercel else "continuous"
         return self.scanner_mode
 
     @property
-    def resolved_market_limit(self) -> int:
-        if self.scan_market_limit:
-            return max(1, self.scan_market_limit)
-        return 200 if self.resolved_mode == "on_request" else 1000
+    def published_at(self) -> Optional[str]:
+        if self.data_url:
+            return self.data_url
+        owner, repo = os.environ.get("VERCEL_GIT_REPO_OWNER"), os.environ.get("VERCEL_GIT_REPO_SLUG")
+        return f"https://raw.githubusercontent.com/{owner}/{repo}/data" if owner and repo else None
 
 
 @lru_cache
 def get_settings() -> Settings:
-    """Get cached settings instance."""
     return Settings()

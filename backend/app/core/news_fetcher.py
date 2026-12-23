@@ -5,7 +5,7 @@ import logging
 import re
 import time
 from datetime import datetime
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, List, Optional
 from urllib.parse import quote_plus
 import httpx
 from pydantic import BaseModel
@@ -28,17 +28,18 @@ class NewsFetcher:
     """
     Fetches recent headlines for market titles from Google News RSS.
 
-    Free and keyless. Headlines are decoration: they are fetched a few at a
-    time under a time budget, cached for ten minutes, and a market whose
-    headline does not arrive in time is shown without one.
+    Free and keyless. Headlines are decoration: fetched when somebody asks,
+    a few at a time, and kept for ten minutes.
     """
 
     CACHE_TTL_SECONDS = 600
-    CONCURRENCY = 8
+    CACHE_ENTRIES = 256
+    CONCURRENCY = 4
 
     def __init__(self):
         # keywords -> (articles, time.time() when fetched)
         self._cache: Dict[str, tuple] = {}
+        self._gate = asyncio.Semaphore(self.CONCURRENCY)
 
     @staticmethod
     def _new_client() -> httpx.AsyncClient:
@@ -62,46 +63,9 @@ class NewsFetcher:
         response.raise_for_status()
         articles = self._parse_rss(response.text)
         self._cache[query.lower().strip()] = (articles, time.time())
+        while len(self._cache) > self.CACHE_ENTRIES:
+            self._cache.pop(next(iter(self._cache)))
         return articles
-
-    async def headlines_for(self, titles: Iterable[str], budget_seconds: float = 4.0) -> Dict[str, NewsArticle]:
-        """The top headline for each title that has one within the budget."""
-        wanted = {t: self._extract_keywords(t) for t in titles}
-        found: Dict[str, NewsArticle] = {}
-        missing: Dict[str, List[str]] = {}
-        for title, keywords in wanted.items():
-            if not keywords:
-                continue
-            cached = self._cached(keywords.lower().strip())
-            if cached is not None:
-                if cached:
-                    found[title] = cached[0]
-            else:
-                missing.setdefault(keywords, []).append(title)
-        if not missing:
-            return found
-
-        gate = asyncio.Semaphore(self.CONCURRENCY)
-        async with self._new_client() as client:
-
-            async def one(keywords: str) -> None:
-                async with gate:
-                    try:
-                        articles = await self._fetch(client, keywords)
-                    except Exception as e:
-                        logger.debug(f"No news for '{keywords}': {e}")
-                        return
-                if articles:
-                    for title in missing[keywords]:
-                        found[title] = articles[0]
-
-            tasks = [asyncio.ensure_future(one(k)) for k in missing]
-            done, pending = await asyncio.wait(tasks, timeout=budget_seconds)
-            for task in pending:
-                task.cancel()
-            if pending:
-                await asyncio.gather(*pending, return_exceptions=True)
-        return found
 
     def _extract_keywords(self, title: str) -> str:
         """
@@ -188,7 +152,7 @@ class NewsFetcher:
         if cached is not None:
             return cached[:limit]
         try:
-            async with self._new_client() as client:
+            async with self._gate, self._new_client() as client:
                 return (await self._fetch(client, keywords))[:limit]
         except Exception as e:
             logger.warning(f"Failed to fetch news for '{keywords}': {e}")

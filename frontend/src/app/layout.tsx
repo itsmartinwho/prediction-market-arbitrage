@@ -1,18 +1,24 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Archivo, Rozha_One } from "next/font/google";
+import { SiteAnalytics } from "../components/SiteAnalytics";
 import "./globals.css";
 import { Providers } from "./providers";
-import { SiteAnalytics } from "../components/SiteAnalytics";
+
+const text = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--text" });
+const figure = Rozha_One({ subsets: ["latin"], weight: "400", variable: "--figure" });
 
 export const metadata: Metadata = {
-  title: "Polymarket arbitrage scanner",
-  description:
-    "Live, read-only Polymarket data: YES + NO arbitrage checks, whale trades, signals and market lists.",
+  metadataBase: new URL("https://prediction-market-arbitrage.vercel.app"),
+  title: "Prediction Market Arbitrage",
+  description: "Bets on Polymarket and Kalshi that pay whatever happens, live.",
 };
+
+export const viewport: Viewport = { themeColor: "#e9eef0" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen">
+    <html lang="en" className={`${text.variable} ${figure.variable}`}>
+      <body>
         <Providers>{children}</Providers>
         <SiteAnalytics />
       </body>
