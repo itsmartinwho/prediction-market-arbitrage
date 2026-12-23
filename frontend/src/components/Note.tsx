@@ -1,5 +1,5 @@
 "use client";
-import { memo, useId } from "react";
+import { memo, useId, useState } from "react";
 import { band, rosette } from "@/lib/guilloche";
 import { roundDollars } from "@/lib/format";
 import { small } from "@/lib/pictures";
@@ -41,6 +41,9 @@ const middle = (paper: number, h: number) => (paper > 520 && paper <= 900 ? (pap
 
 /** The lines of the note, the same for every basket on one subject. */
 const Engraving = memo(function Engraving({ id, seed, title, image, paper, height: h }: { id: string; seed: string; title: string; image?: string; paper: number; height: number }) {
+  // the small copy, then the original, then the pattern without a portrait
+  const [failed, setFailed] = useState<[string, number]>(["", 0]);
+  const tries = failed[0] === image ? failed[1] : 0;
   const spots = paper > 900 ? [h * 0.62, paper - h * 0.62] : paper > 520 ? [h * 0.55] : [];
   const reach = Math.min(paper * 0.47, h * 1.9);
   const edge = [...band(`${seed}t`, 0, paper, 13, 15, 7), ...band(`${seed}b`, 0, paper, h - 13, 15, 7)];
@@ -52,12 +55,12 @@ const Engraving = memo(function Engraving({ id, seed, title, image, paper, heigh
       {spots.map((x, k) => (
         <g key={k} fill="none" stroke="currentColor" strokeWidth=".8" opacity=".85">{rosette(`${seed}${k}`, x, h / 2, h * 0.343).map((d, i) => <path key={i} d={d} />)}</g>
       ))}
-      {image && spots.slice(0, 1).map((x) => (
+      {image && tries < 2 && spots.slice(0, 1).map((x) => (
         <g key={x} className="portrait">
           <clipPath id={`${id}oval`}><circle cx={x} cy={h / 2} r={h * 0.3} /></clipPath>
           <circle cx={x} cy={h / 2} r={h * 0.3} fill="#f4f4ee" stroke="currentColor" strokeWidth="1.5" />
           <g clipPath={`url(#${id}oval)`}>
-            <image href={small(image)} x={x - h * 0.3} y={h * 0.2} width={h * 0.6} height={h * 0.6} preserveAspectRatio="xMidYMid slice" filter="url(#ink)" />
+            <image href={tries ? image : small(image)} onError={() => setFailed([image, tries + 1])} x={x - h * 0.3} y={h * 0.2} width={h * 0.6} height={h * 0.6} preserveAspectRatio="xMidYMid slice" filter="url(#ink)" />
             <rect x={x - h * 0.3} y={h * 0.2} width={h * 0.6} height={h * 0.6} fill="url(#engraved)" />
           </g>
         </g>

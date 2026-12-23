@@ -10,6 +10,7 @@ const { applyMessage, offersOf, withLiveOffers } = load("./live.js");
 const { catchOf, endings } = load("./words.js");
 const { duration, percent, price, short, tidy } = load("./format.js");
 const { nameOf, nameOfBasket, topicOf } = load("./names.js");
+const { small } = load("./pictures.js");
 const { treemap } = load("./treemap.js");
 const cases = JSON.parse(readFileSync(new URL("./price-cases.json", import.meta.url)));
 
@@ -127,4 +128,11 @@ test("the treemap fills its frame, each box as large as its figure", () => {
     for (const o of boxes.slice(i + 1)) assert.ok(b.x + b.w <= o.x + 0.001 || o.x + o.w <= b.x + 0.001 || b.y + b.h <= o.y + 0.001 || o.y + o.h <= b.y + 0.001, "two boxes overlap");
   }
   assert.deepEqual(treemap([], 800, 400), []);
+});
+
+test("only Polymarket's own pictures are made small", () => {
+  const home = "https://polymarket-upload.s3.us-east-2.amazonaws.com/";
+  assert.equal(small(`${home}andrew+yang.png`), "/pic?of=andrew%2Byang.png");
+  assert.equal(small(`${home}state_flags/ND.png`), "/pic?of=state_flags%2FND.png");
+  assert.equal(small("https://example.com/a.png"), "https://example.com/a.png");
 });
