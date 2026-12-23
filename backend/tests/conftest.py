@@ -1,23 +1,44 @@
-import pathlib
+"""Every test runs with default settings, its own data folder and no network."""
+import os
+import socket
 
 import pytest
 
 from app import config
-from app.core import cache, scan
+
+
+class NetworkUsed(RuntimeError):
+    pass
 
 
 @pytest.fixture(autouse=True)
-def clean_state(monkeypatch):
-    """Every test starts with default settings, an empty cache and no scan service,
-    whatever the environment says."""
-    for name in ("SCANNER_MODE", "SCAN_MARKET_LIMIT", "CACHE_TTL_SECONDS", "MIN_PROFIT_THRESHOLD",
-                 "VERCEL", "GAMMA_API_URL", "CLOB_API_URL", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.chdir(pathlib.Path(__file__).parent)  # so no stray .env is read
+def no_network(monkeypatch):
+    """Any real connection or name lookup fails the test."""
+
+    def refuse(*args, **kwargs):
+        raise NetworkUsed(f"a test tried to use the network: {args[-1:]}")
+
+    real_connect = socket.socket.connect
+
+    def connect(sock, address):
+        if sock.family == getattr(socket, "AF_UNIX", None):
+            return real_connect(sock, address)
+        refuse(address)
+
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+
+
+@pytest.fixture(autouse=True)
+def clean_settings(monkeypatch, tmp_path):
+    names = {name.upper() for name in config.Settings.model_fields}
+    for name in list(os.environ):
+        if name.upper() in names or name.upper().startswith("VERCEL"):
+            monkeypatch.delenv(name)
+    monkeypatch.chdir(tmp_path)  # so no stray .env is read
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     config.get_settings.cache_clear()
-    cache.shared_cache().clear()
-    scan._service = None
     yield
     config.get_settings.cache_clear()
-    cache.shared_cache().clear()
-    scan._service = None

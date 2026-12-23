@@ -6,6 +6,15 @@
 const backend = (process.env.BACKEND_URL || "http://localhost:8000").replace(/\/$/, "");
 
 const nextConfig = {
+  agentRules: false,
+  // Polymarket's own pictures, made small once and kept: Vercel's free plan
+  // counts each new one. Past its limit the page asks Polymarket directly.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "polymarket-upload.s3.us-east-2.amazonaws.com" }],
+    imageSizes: [256],
+    deviceSizes: [640],
+    minimumCacheTTL: 31 * 86_400,
+  },
   async rewrites() {
     if (process.env.VERCEL) return [];
     return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];

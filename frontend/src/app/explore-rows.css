@@ -1,0 +1,55 @@
+/* disagree and moving: one market a line, on a 0 to 100 track */
+.rows-ticks, .rows li > button { display: grid; grid-template-columns: 42px minmax(0, 268px) minmax(0, 1fr) 112px; grid-template-areas: "face name track figure"; gap: 0 16px; align-items: center; }
+.rows-ticks { height: 8px; border-bottom: 1px solid var(--ink); }
+.rows .track { grid-area: track; position: relative; display: block; align-self: stretch; min-height: 44px; }
+.rows .scale { position: absolute; inset: 0 62px; }
+.rows-ticks .track { min-height: 0; }
+.rows-ticks i { position: absolute; bottom: 0; width: 1px; height: 8px; translate: -50% 0; background: var(--quiet); opacity: 0.55; }
+.rows li { border-bottom: 1px solid var(--rule); }
+.rows li.waiting { height: 67px; opacity: 0.6; }
+.rows li > button { width: 100%; height: 66px; text-align: left; }
+.rows li > button:hover, .rows li > button[aria-expanded="true"] { background: var(--sheet); box-shadow: -8px 0 var(--sheet), 8px 0 var(--sheet); }
+.rows li > button > .face-of { grid-area: face; }
+.rows .name { grid-area: name; }
+.rows .name b { white-space: nowrap; }
+.rows .track .scale::before { content: ""; position: absolute; inset: calc(50% - 0.5px) 0 auto; height: 1px; background: var(--rule); }
+
+.rows .at { position: absolute; top: 50%; z-index: 1; width: 22px; height: 22px; translate: -50% -50%; line-height: 0; transition: left 0.6s; animation: slide 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.rows .at:hover, .rows .was:hover { z-index: 3; }
+.rows .at em { position: absolute; top: 0; font: 650 15px/22px var(--text), sans-serif; white-space: nowrap; }
+.rows .before em { right: 27px; }
+.rows .after em { left: 27px; }
+.rows .bar-of { position: absolute; top: 50%; translate: 0 -50%; background: var(--copper); transition: left 0.6s, width 0.6s; animation: draw 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.rows .shaft { position: absolute; top: calc(50% - 2px); height: 4px; background: currentColor; transition: left 0.6s, width 0.6s; animation: draw 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.rows .shaft::after { content: ""; position: absolute; top: -5px; border-block: 7px solid transparent; }
+.rows .up .shaft::after { right: 10px; border-left: 10px solid currentColor; }
+.rows .down .shaft::after { left: 10px; border-right: 10px solid currentColor; }
+.rows .was { position: absolute; top: 50%; width: 14px; height: 14px; translate: -50% -50%; }
+.rows .was i { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid currentColor; background: var(--sheet); }
+.rows .up, .moving-mini .up { color: var(--copper); }
+.rows .down, .moving-mini .down { color: var(--ink); }
+.rows .up em, .rows .down em { color: var(--ink); }
+@keyframes slide { from { left: var(--from); } }
+@keyframes draw { from { left: var(--from); width: 0; } }
+
+.rows .figure-of { grid-area: figure; justify-self: end; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rows .figure-of b { font-family: var(--figure), serif; font-weight: 400; font-size: 36px; line-height: 1; }
+.rows .figure-of.gap { align-items: baseline; color: var(--keep); }
+.rows .figure-of.up { color: var(--keep); }
+.rows .figure-of small { color: inherit; }
+
+.apart-mini .line, .moving-mini .line { stroke: var(--rule); stroke-width: 1.5; }
+.apart-mini .between { stroke: var(--copper); stroke-width: 9; }
+.moving-mini path:not(.line) { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transform-origin: 0 19px; animation: rise 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+@keyframes rise { from { transform: scaleY(0); } }
+
+@media (max-width: 960px) {
+  .rows-ticks, .rows li > button { grid-template-columns: 42px minmax(0, 210px) minmax(0, 1fr) 86px; gap: 0 12px; }
+  .rows .scale { inset-inline: 56px; }
+}
+@media (max-width: 640px) {
+  .rows-ticks, .rows li > button { grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: "face name figure" "track track track"; }
+  .rows-ticks { grid-template-areas: "track track track"; }
+  .rows li > button { height: auto; padding: 10px 0 4px; }
+  .rows li.waiting { height: 109px; }
+}
