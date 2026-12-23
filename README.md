@@ -84,9 +84,10 @@ They run offline against fakes of both exchanges. The page and the backend each 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fitsmartinwho%2Fprediction-market-arbitrage&project-name=prediction-market-arbitrage)
 
 1. Import the repository. Leave **Root Directory** empty and, if asked, choose the **Services** preset: `vercel.json` names both halves. No environment variable is needed.
-2. In the GitHub repository, open **Actions**, enable workflows if it is a fork, and run **Sweep** once. After that it runs by itself.
+2. In the GitHub repository, open **Actions**, enable workflows if it is a fork, and run **Sweep** once. After that each run starts the next, 15 minutes after it began.
+3. Under **Settings > Environments**, give `between-sweeps` a wait timer of 12 minutes. The pause between two sweeps then takes no machine; without the timer, a machine sits waiting.
 
-Both are free: Vercel's Hobby plan, and GitHub Actions on a public repository. GitHub may start a scheduled run late, and pauses schedules in a repository with no activity for 60 days.
+Both are free: Vercel's Hobby plan, and GitHub Actions on a public repository. GitHub's own schedule is there only to start the chain again if it ever breaks: on 23 December 2026 it started 1 of 40 runs. GitHub also pauses schedules in a repository with no activity for 60 days. `gh workflow disable sweep.yml` stops everything.
 
 ## Settings
 
